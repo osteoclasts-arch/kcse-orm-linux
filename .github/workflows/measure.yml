@@ -1,0 +1,37 @@
+name: Django ORM
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [pilot, full, reduced]
+        required: true
+      repeats:
+        type: number
+        default: 1
+        required: true
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: measure-${{ inputs.mode }}
+    timeout-minutes: 3
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Django
+        run: |
+          set -euo pipefail
+          python3.12 -m venv .venv
+          .venv/bin/python -VV
+          .venv/bin/pip install -q asgiref==3.9.1 sqlparse==0.5.3 tzdata==2025.2 pillow==11.3.0 jinja2==3.1.6 markupsafe==3.0.2
+          mkdir src
+          curl -fsSL --retry 2 https://codeload.github.com/django/django/tar.gz/3340d4144605bd150906d070ae3e910941fa83c9 | tar xz --strip-components=1 -C src
+      - name: Execute
+        env:
+          MODE: ${{ inputs.mode }}
+          N: ${{ inputs.repeats }}
+          PYTHONHASHSEED: 0
+        run: .venv/bin/python measure.py
